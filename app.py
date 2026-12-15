@@ -129,7 +129,17 @@ AQI_LABELS = {
 
 def build_dashboard(smoke_gdf, fire_gdf, aqi_df, out_html="index.html"):
     print("\n[Dashboard] Building Folium map...")
-    m = folium.Map(location=[43.0, -85.0], zoom_start=5, tiles="CartoDB dark_matter")
+    # CARTO's free basemaps started requiring an API key (tiles render an
+    # "API KEY REQUIRED" watermark), so use Esri's keyless dark gray canvas.
+    esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{}/MapServer/tile/{{z}}/{{y}}/{{x}}"
+    esri_attr = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
+    m = folium.Map(location=[43.0, -85.0], zoom_start=5, tiles=None)
+    folium.TileLayer(esri.format("World_Dark_Gray_Base"), attr=esri_attr,
+                     name="Dark gray", max_zoom=16, control=False).add_to(m)
+    # Labels go in a pane above the data so place names stay readable over the smoke.
+    folium.map.CustomPane("labels", z_index=650, pointer_events=False).add_to(m)
+    folium.TileLayer(esri.format("World_Dark_Gray_Reference"), attr=esri_attr,
+                     name="Labels", max_zoom=16, pane="labels", control=False).add_to(m)
 
     # --- Time-animated smoke polygons ---
     if len(smoke_gdf):
